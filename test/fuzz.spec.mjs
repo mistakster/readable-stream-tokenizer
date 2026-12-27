@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Tokenizer } from '../lib/index.mjs';
+import { Tokenizer, FinishedStreamError } from '../lib/index.mjs';
 import { streamOf } from './utils/streamOf.mjs';
 
 // the seed makes a failure repeatable
@@ -51,6 +51,36 @@ describe('random chunks and overlapping reads', () => {
 
         expect(await Promise.all(reads), `seed ${seed}`).toEqual(expected);
       }
+    }
+  }, 60000);
+});
+
+describe('cancel at a random moment', () => {
+  it('should never give wrong bytes', async () => {
+    for (let seed = 1; seed <= 500; seed++) {
+      const rnd = random(seed);
+      const data = Uint8Array.from({ length: 200 }, () => rnd(256));
+      const tokenizer = new Tokenizer(streamOf(chunksOf(data, rnd)));
+      const reads = [];
+      let offset = 0;
+
+      while (offset < data.length) {
+        const length = Math.min(data.length - offset, rnd(40) + 1);
+        const expected = data.slice(offset, offset + length);
+        offset += length;
+        reads.push(tokenizer.readUint8Array(length).then(
+          value => expect(value, `seed ${seed}`).toEqual(expected),
+          error => expect(error, `seed ${seed}`).toBeInstanceOf(FinishedStreamError)
+        ));
+      }
+
+      for (let ticks = rnd(60); ticks > 0; ticks--) {
+        await null;
+      }
+
+      await tokenizer.cancel();
+      await Promise.all(reads);
+      await expect(tokenizer.readUint8Array(1)).rejects.toThrow(FinishedStreamError);
     }
   }, 60000);
 });

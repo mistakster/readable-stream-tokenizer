@@ -23,7 +23,8 @@ Then, you can create an instance of the `Tokenizer` class by passing a ReadableS
 const tokenizer = new Tokenizer(stream);
 ```
 
-The stream is locked to the tokenizer. Its chunks must be `Uint8Array` or `ArrayBuffer`.
+The stream is locked to the tokenizer. Its chunks must be `ArrayBuffer`, or views of one such as
+`Uint8Array`; a view is read as its bytes.
 
 The tokenizer collects as many bytes as you ask for in memory. When the length comes from
 the other side, as with `readUint8Array(await readUint32())`, set a limit:
@@ -59,6 +60,7 @@ Cancels the stream and drops the unread bytes. A pending read rejects with a `Fi
 
 Releases the stream, so something else can read it, and returns the bytes which the tokenizer
 had taken from the stream but not read yet. It throws a `TypeError` while a read is pending.
+After a chunk has been lost to an error, the stream goes on from the chunk after it.
 
 ## Example
 
@@ -81,8 +83,9 @@ async function readUrl(url, abortController) {
   } catch (error) {
     console.error("Error occurred:", error);
   } finally {
-    // closes the connection, if there is more data than we have read
-    await tokenizer.cancel().catch(() => {});
+    // closes the connection, if there is more data than we have read. Not awaited: for a
+    // cloned response it settles only when the other copy is cancelled too
+    tokenizer.cancel().catch(() => {});
   }
 }
 ```
@@ -105,7 +108,8 @@ Node.js 18 or later: load it with `import`. Node.js 20.19+ and 22.12+ can load i
 ### 2.0.0
 
 - *[breaking]* Only the package itself can be imported, not the files inside it
-- *[breaking]* A wrong `length` or chunk type is rejected
+- *[breaking]* A wrong `length` is rejected, and so is a chunk which is not an `ArrayBuffer` or a view of one
+- *[breaking]* TypeScript: the stream has to be typed with such chunks, not `ReadableStream<unknown>`
 - Fixed the package not being found when imported by name
 - Fixed a crash when the stream failed before the first read, and a memory leak
 - Fixed wrong data from overlapping calls

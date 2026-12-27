@@ -125,8 +125,8 @@ describe('chunks', () => {
   });
 
   it.each([
-    ['DataView', new DataView(new ArrayBuffer(4))],
-    ['Uint16Array', new Uint16Array([258, 772])],
+    ['number', 1234],
+    ['array', [1, 2, 3, 4]],
     ['string', 'abcd']
   ])('should reject %s, and not skip over it later', async (_, chunk) => {
     const tokenizer = tokenizerOf(chunk, bytes(1, 2, 3, 4));

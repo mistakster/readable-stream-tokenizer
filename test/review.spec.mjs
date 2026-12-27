@@ -99,3 +99,42 @@ describe('ByteQueue', () => {
     expect(queue._buffer.byteLength).toBe(0);
   });
 });
+
+describe('any ArrayBuffer view', () => {
+  it.each([
+    ['Int8Array', new Int8Array([1, 2, 3, 4])],
+    ['Uint8ClampedArray', new Uint8ClampedArray([1, 2, 3, 4])],
+    ['DataView', new DataView(bytes(0, 1, 2, 3, 4, 0).buffer, 1, 4)],
+    ['Uint16Array', new Uint16Array(bytes(0, 0, 1, 2, 3, 4).buffer, 2, 2)]
+  ])('should be read as its bytes: %s', async (_, chunk) => {
+    const tokenizer = new Tokenizer(streamOf([chunk]));
+
+    await expect(tokenizer.readUint8Array(4)).resolves.toEqual(bytes(1, 2, 3, 4));
+  });
+});
+
+describe('after a failed read', () => {
+  it('should still give back the stream and the unread bytes', async () => {
+    const tokenizer = new Tokenizer(streamOf([bytes(1, 2, 3)]));
+
+    await expect(tokenizer.readUint32()).rejects.toThrow(FinishedStreamError);
+    expect(tokenizer.releaseLock()).toEqual(bytes(1, 2, 3));
+  });
+
+  it('should report the stream as finished once it is cancelled', async () => {
+    const tokenizer = new Tokenizer(streamOf(['abcd', bytes(1, 2, 3, 4)]));
+
+    await expect(tokenizer.readUint32()).rejects.toThrow(TypeError);
+    await tokenizer.cancel();
+    await expect(tokenizer.readUint32()).rejects.toThrow(FinishedStreamError);
+  });
+});
+
+describe('a length which cannot be printed', () => {
+  it('should be rejected with a RangeError', async () => {
+    const tokenizer = new Tokenizer(streamOf([]));
+
+    await expect(tokenizer.readUint8Array(Symbol('four'))).rejects.toThrow(RangeError);
+    expect(() => new Tokenizer(streamOf([]), { maxLength: Symbol('four') })).toThrow(RangeError);
+  });
+});
