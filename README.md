@@ -92,7 +92,7 @@ needs more data.
 ## Note
 
 This is an ES module built on the web streams API. It is made for modern browsers, and also runs in
-Node.js 18 or later. In Node.js, `require()` needs 22.12 or later.
+Node.js 18 or later: load it with `import`. Node.js 20.19+ and 22.12+ can load it with `require()` too.
 
 ## History
 
