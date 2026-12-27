@@ -23,6 +23,6 @@
   "author": "Vladimir Kuznetsov <mistakster@gmail.com>",
   "license": "MIT",
   "devDependencies": {
-    "vitest": "^3.0.4"
+    "vitest": "^5.1.2"
   }
 }
