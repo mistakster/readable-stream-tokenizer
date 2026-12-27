@@ -91,14 +91,15 @@ needs more data.
 
 ## Note
 
-This is an ES module. In Node.js 22.12 or later `require()` works too.
+This is an ES module built on the web streams API. It is made for modern browsers, and also runs in
+Node.js 18 or later. In Node.js, `require()` needs 22.12 or later.
 
 ## History
 
 ### 2.0.0
 
 - *[breaking]* Only the package itself can be imported, not the files inside it
-- *[breaking]* A wrong `length` or chunk type is rejected; Node.js 22.12 or later is required
+- *[breaking]* A wrong `length` or chunk type is rejected
 - Fixed the package not being found when imported by name
 - Fixed a crash when the stream failed before the first read, and a memory leak
 - Fixed wrong data from overlapping calls

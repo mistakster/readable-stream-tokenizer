@@ -17,9 +17,6 @@
     "lib"
   ],
   "sideEffects": false,
-  "engines": {
-    "node": ">=22.12"
-  },
   "scripts": {
     "perf": "node ./test/perf/index.mjs",
     "test": "vitest"
