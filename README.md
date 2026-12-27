@@ -32,6 +32,9 @@ the other side, as with `readUint8Array(await readUint32())`, set a limit:
 const tokenizer = new Tokenizer(stream, { maxLength: 1024 * 1024 });
 ```
 
+`maxLength` is a number of bytes, zero or more; other values throw a `RangeError`. It applies to
+`readUint8Array()` only. A large read may need several times its length in memory for a while.
+
 ## Methods
 
 ### `readUint32()`
@@ -77,6 +80,9 @@ async function readUrl(url, abortController) {
     console.log("Read Uint8Array:", uint8Array);
   } catch (error) {
     console.error("Error occurred:", error);
+  } finally {
+    // closes the connection, if there is more data than we have read
+    await tokenizer.cancel().catch(() => {});
   }
 }
 ```
@@ -86,8 +92,8 @@ async function readUrl(url, abortController) {
 An error of the stream rejects the read which needs more data.
 If the stream is finished before the expected data is read, a `FinishedStreamError` is thrown,
 and the bytes received so far can still be read.
-A chunk of a wrong type rejects with a `TypeError`, this time and on every later read which
-needs more data.
+A chunk of a wrong type, or one which cannot be stored, rejects the read, and every later read
+which needs more data rejects with the same error.
 
 ## Note
 

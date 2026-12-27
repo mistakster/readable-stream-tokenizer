@@ -4,7 +4,7 @@ export interface TokenizerOptions {
 }
 
 export class Tokenizer {
-  constructor(stream: ReadableStream<Uint8Array | ArrayBuffer>, options?: TokenizerOptions);
+  constructor(stream: ReadableStream<ArrayBufferView | ArrayBuffer>, options?: TokenizerOptions);
 
   /** The next four bytes, as a big-endian unsigned integer */
   readUint32(): Promise<number>;
