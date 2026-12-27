@@ -138,3 +138,22 @@ describe('a length which cannot be printed', () => {
     expect(() => new Tokenizer(streamOf([]), { maxLength: Symbol('four') })).toThrow(RangeError);
   });
 });
+
+// needs resizable buffers, which Node.js has had since version 20
+describe.skipIf(!ArrayBuffer.prototype.resize)('a view which no longer fits its buffer', () => {
+  it.each([Uint8Array, Int8Array, Uint16Array, DataView])('should not be skipped over: %o', async View => {
+    const buffer = new ArrayBuffer(8, { maxByteLength: 8 });
+    const chunk = new View(buffer, 2, View === Uint16Array ? 2 : 4);
+    buffer.resize(4);
+    const tokenizer = new Tokenizer(streamOf([chunk, bytes(5, 6, 7, 8)]));
+
+    await expect(tokenizer.readUint32()).rejects.toThrow(TypeError);
+    await expect(tokenizer.readUint32()).rejects.toThrow(TypeError);
+  });
+
+  it('should still accept empty chunks', async () => {
+    const tokenizer = new Tokenizer(streamOf([bytes(), new DataView(new ArrayBuffer(0)), bytes(1, 2, 3, 4)]));
+
+    await expect(tokenizer.readUint32()).resolves.toBe(16909060);
+  });
+});

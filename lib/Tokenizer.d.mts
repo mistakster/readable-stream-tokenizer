@@ -6,6 +6,9 @@ export interface TokenizerOptions {
 /** An array which owns its memory, so it can go to `Blob` and the like */
 type Bytes = ReturnType<Uint8Array['slice']>;
 
+// without this, every declaration in the file would be exported
+export {};
+
 export class Tokenizer {
   /** The chunks of the stream are read as bytes, whatever the type of the view */
   constructor(stream: ReadableStream<ArrayBufferView | ArrayBuffer>, options?: TokenizerOptions);
